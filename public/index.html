@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ASHX Servers</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: #e0e5ec;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+    background: #1c2238;
+    color: #ff7a18;
+    padding: 15px 20px;
+    font-size: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #ff7a18;
+}
+
+/* BURGER */
+.menu {
+    position: relative;
+}
+
+.menu-btn {
+    cursor: pointer;
+    font-size: 20px;
+    color: white;
+}
+
+.dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 30px;
+    background: #1c2238;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+
+.dropdown div {
+    padding: 10px 20px;
+    color: white;
+    cursor: pointer;
+}
+
+.dropdown div:hover {
+    background: #2c3355;
+}
+
+/* ===== HERO ===== */
+.hero {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.hero h1 {
+    color: #ff7a18;
+    font-size: 22px;
+}
+
+.hero p {
+    color: #555;
+    font-size: 14px;
+}
+
+.btn {
+    margin-top: 15px;
+    background: #e0e5ec;
+    border-radius: 15px;
+    padding: 10px 25px;
+    display: inline-block;
+    box-shadow: 5px 5px 10px #bec3cf,
+                -5px -5px 10px #ffffff;
+}
+
+/* ===== STATS ===== */
+.stats {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 20px 0;
+}
+
+.stats div {
+    text-align: center;
+}
+
+.stats h2 {
+    color: #ff7a18;
+    margin: 0;
+}
+
+/* ===== SEARCH ===== */
+.search {
+    display: flex;
+    justify-content: center;
+    margin: 20px;
+}
+
+.search input {
+    width: 80%;
+    padding: 12px;
+    border-radius: 15px;
+    border: none;
+    outline: none;
+    background: #e0e5ec;
+    box-shadow: inset 5px 5px 10px #bec3cf,
+                inset -5px -5px 10px #ffffff;
+}
+
+/* ===== SERVER LIST ===== */
+#servers {
+    padding: 15px;
+}
+
+/* ===== CARD ===== */
+.server {
+    background: #e0e5ec;
+    border-radius: 18px;
+    padding: 15px;
+    margin-bottom: 15px;
+
+    box-shadow: 
+        6px 6px 12px #bec3cf,
+        -6px -6px 12px #ffffff;
+
+    font-size: 13px;
+}
+
+.server h3 {
+    margin: 0 0 10px 0;
+    color: #ff7a18;
+    font-size: 15px;
+}
+
+.line {
+    display: flex;
+    justify-content: space-between;
+    margin: 5px 0;
+}
+
+/* ===== STATUS ===== */
+.online {
+    color: #00c896;
+}
+
+.offline {
+    color: red;
+}
+
+.ipbox {
+    margin-top: 10px;
+    padding: 8px;
+    text-align: center;
+    border-radius: 10px;
+    background: #e0e5ec;
+    box-shadow: inset 4px 4px 8px #bec3cf,
+                inset -4px -4px 8px #ffffff;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    ðŸ’£ BombSquad Servers
+
+    <div class="menu">
+        <span class="menu-btn" onclick="toggleMenu()">â˜°</span>
+
+        <div id="dropdown" class="dropdown">
+            <div onclick="goShop()">Shop</div>
+        </div>
+    </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+    <h1>Find Your Perfect BombSquad Server</h1>
+    <p>Join players across the best servers</p>
+    <div class="btn">Explore Servers</div>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+    <div>
+        <h2 id="total">0</h2>
+        <p>Total</p>
+    </div>
+    <div>
+        <h2 id="online">0</h2>
+        <p>Online</p>
+    </div>
+    <div>
+        <h2 id="players">0</h2>
+        <p>Players</p>
+    </div>
+</div>
+
+<!-- SEARCH -->
+<div class="search">
+    <input type="text" id="search" placeholder="Search servers...">
+</div>
+
+<!-- SERVERS -->
+<div id="servers"></div>
+
+<script>
+
+// MENU
+function toggleMenu(){
+    const d = document.getElementById("dropdown");
+    d.style.display = d.style.display === "block" ? "none" : "block";
+}
+
+function goShop(){
+    window.location.href = "shop.html";
+}
+
+// LOAD SERVERS
+async function loadServers() {
+    const res = await fetch("/api/servers");
+    const data = await res.json();
+
+    const container = document.getElementById("servers");
+    container.innerHTML = "";
+
+    let total = data.length;
+    let online = 0;
+    let players = 0;
+
+    const query = document.getElementById("search").value.toLowerCase();
+
+    data.forEach(s => {
+
+        const isOnline = (Date.now() - s.lastSeen) < 15000;
+
+        if (isOnline) online++;
+        players += s.players || 0;
+
+        if (s.name.toLowerCase().includes(query) === false) return;
+
+        const div = document.createElement("div");
+        div.className = "server";
+
+        div.innerHTML = `
+            <h3>${s.name}</h3>
+
+            <div class="line">
+                <span>NAME</span>
+                <span>${s.name}</span>
+            </div>
+
+            <div class="line">
+                <span>IP</span>
+                <span>${s.ip}</span>
+            </div>
+
+            <div class="line">
+                <span>PORT</span>
+                <span>${s.port}</span>
+            </div>
+
+            <div class="line">
+                <span>PLAYERS</span>
+                <span>${s.players}</span>
+            </div>
+
+            <div class="line">
+                <span>CURRENT</span>
+                <span>${s.currentMap || '-'}</span>
+            </div>
+
+            <div class="line">
+                <span>NEXT</span>
+                <span>${s.nextMap || '-'}</span>
+            </div>
+
+            <div class="line">
+                <span>STATUS</span>
+                <span class="${isOnline ? 'online' : 'offline'}">
+                    ${isOnline ? 'ONLINE' : 'OFFLINE'}
+                </span>
+            </div>
+        `;
+
+        container.appendChild(div);
+    });
+
+    document.getElementById("total").innerText = total;
+    document.getElementById("online").innerText = online;
+    document.getElementById("players").innerText = players;
+}
+
+setInterval(loadServers, 3000);
+loadServers();
+
+</script>
+
+</body>
+</html>
